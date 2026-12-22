@@ -141,7 +141,7 @@ return {
         "williamboman/mason.nvim",
         build = ":MasonUpdate",
         config = function()
-            require("mason").setup()
+            require("mmp.mason").setup()
         end,
     },
 
@@ -152,7 +152,10 @@ return {
     {
         "hrsh7th/nvim-cmp",
         dependencies = {
-            "L3MON4D3/LuaSnip",
+            {
+                "L3MON4D3/LuaSnip",
+                build = "make install_jsregexp",
+            },
             "hrsh7th/cmp-nvim-lsp",
             "hrsh7th/cmp-buffer",
             "hrsh7th/cmp-path",
@@ -351,7 +354,7 @@ return {
             "nvimtools/none-ls.nvim",
         },
         config = function()
-            require("mason").setup()
+            require("mmp.mason").setup()
             require("mason-null-ls").setup({
                 ensure_installed = {
                     "blue",
@@ -443,7 +446,7 @@ return {
     },
 
     {
-        "norcalli/nvim-colorizer.lua",
+        "catgoose/nvim-colorizer.lua",
         config = function()
             require("colorizer").setup()
             -- require 'colorizer'.setup(nil, { RRGGBBAA = true; })
@@ -535,6 +538,13 @@ return {
 
     {
         "MunifTanjim/nui.nvim",
+    },
+
+    {
+        "folke/snacks.nvim",
+        lazy = false,
+        priority = 1000,
+        opts = {},
     },
 
     {

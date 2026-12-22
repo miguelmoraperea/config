@@ -1,5 +1,18 @@
 vim.g.loaded_netrwPlugin = 1
 vim.g.loaded_netrw = 1
+vim.g.loaded_node_provider = 0
+vim.g.loaded_perl_provider = 0
+vim.g.loaded_ruby_provider = 0
+
+vim.filetype.add({
+    extension = {
+        gotmpl = "gotmpl",
+    },
+    pattern = {
+        [".*%.c%.doxygen$"] = "c.doxygen",
+        [".*%.cpp%.doxygen$"] = "cpp.doxygen",
+    },
+})
 
 vim.opt.swapfile = false
 vim.g.mapleader = " "
@@ -34,6 +47,7 @@ vim.opt.colorcolumn = "100"
 vim.opt.wrap = false
 
 require("mmp.lazy")
+require("mmp.health").setup()
 
 if vim.fn.has("Linux") == 1 then
     if vim.fn.expand("$USER") == "mmora" then
