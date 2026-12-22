@@ -463,10 +463,31 @@ return {
     { "junegunn/gv.vim",            dependencies = { "tpope/vim-fugitive" } },
 
     {
-        "sindrets/diffview.nvim",
+        "dlyongemallo/diffview.nvim",
+        dependencies = { "nvim-tree/nvim-web-devicons", "echasnovski/mini.icons" },
         config = function()
             vim.keymap.set("n", "<Leader>dn", "]czz", { noremap = false })
             vim.keymap.set("n", "<Leader>dp", "[czz", { noremap = false })
+
+            local panel = require("diffview.ui.panel").Panel
+            local get_config = panel.get_config
+            panel.get_config = function(self)
+                local validate = vim.validate
+                vim.validate = function(name, ...)
+                    if type(name) ~= "table" then
+                        return validate(name, ...)
+                    end
+                    for key, spec in vim.spairs(name) do
+                        validate(key, spec[1], spec[2], spec[3])
+                    end
+                end
+                local ok, config = pcall(get_config, self)
+                vim.validate = validate
+                if not ok then
+                    error(config, 0)
+                end
+                return config
+            end
 
             require("diffview").setup({
                 file_panel = {
@@ -494,8 +515,10 @@ return {
                 hooks = {
                     diff_buf_read = function(bufnr)
                         -- Disable automatic fold opening in diffview buffers
-                        vim.api.nvim_buf_set_option(bufnr, "foldopen", "")
-                        vim.api.nvim_buf_set_option(bufnr, "foldenable", true)
+                        vim.api.nvim_set_option_value("foldopen", "", {})
+                        for _, winid in ipairs(vim.fn.win_findbuf(bufnr)) do
+                            vim.api.nvim_set_option_value("foldenable", true, { win = winid })
+                        end
                     end,
                     view_closed = function()
                         local pr_review = require("mmp.pr_review")
