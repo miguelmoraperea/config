@@ -35,8 +35,6 @@ vim.opt.wrap = false
 
 require("mmp.lazy")
 
-vim.g.copilot_filetypes = { yaml = true, gradle = true, python = true }
-
 if vim.fn.has("Linux") == 1 then
     if vim.fn.expand("$USER") == "mmora" then
         vim.g.python3_host_prog = "/home/mmora/Desktop/nvim_venv/bin/python"
