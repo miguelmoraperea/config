@@ -80,7 +80,7 @@ vim.keymap.set("v", "<", "<gv", { noremap = false })
 
 -- -- LSP
 require("mmp.lsp")
-vim.lsp.set_log_level("warn")
+vim.lsp.log.set_level("warn")
 vim.g.lsp_log_verbose = 1
 
 -- Rust development setup
@@ -99,7 +99,7 @@ vim.api.nvim_create_user_command("PythonLspDiag", function()
     print("Workspace: " .. workspace)
     
     -- Get LSP root directories
-    local clients = vim.lsp.get_active_clients()
+    local clients = vim.lsp.get_clients()
     local pylsp_root = nil
     local ruff_root = nil
     local pyright_client = nil
@@ -107,7 +107,7 @@ vim.api.nvim_create_user_command("PythonLspDiag", function()
     for _, client in ipairs(clients) do
         if client.name == "pylsp" then
             pylsp_root = client.config.root_dir
-        elseif client.name == "ruff_lsp" then
+        elseif client.name == "ruff" then
             ruff_root = client.config.root_dir
         elseif client.name == "pyright" then
             pyright_client = client
@@ -144,7 +144,7 @@ vim.api.nvim_create_user_command("PythonLspDiag", function()
     
     print("\nDetailed info for Python-related clients:")
     for _, client in ipairs(clients) do
-        if client.name == "pyright" or client.name == "ruff_lsp" or client.name == "pylsp" then
+        if client.name == "pyright" or client.name == "ruff" or client.name == "pylsp" then
             print("  " .. client.name .. " (root: " .. (client.config.root_dir or "unknown") .. ")")
             
             -- Show environment variables for this client
@@ -278,11 +278,11 @@ vim.api.nvim_create_user_command("PythonLspTest", function(opts)
     local server_name = opts.args
     if server_name == "" then
         print("Usage: :PythonLspTest <server_name>")
-        print("Available servers: pyright, ruff_lsp")
+        print("Available servers: pyright, ruff")
         return
     end
     
-    local clients = vim.lsp.get_active_clients()
+    local clients = vim.lsp.get_clients()
     local target_client = nil
     
     for _, client in ipairs(clients) do
@@ -299,7 +299,7 @@ vim.api.nvim_create_user_command("PythonLspTest", function(opts)
     
     print("=== Testing " .. server_name .. " ===")
     print("Root: " .. (target_client.config.root_dir or "unknown"))
-    print("Status: " .. (target_client.is_stopped() and "stopped" or "running"))
+    print("Status: " .. (target_client:is_stopped() and "stopped" or "running"))
     
     -- Show server-specific diagnostics
     local diagnostics = vim.diagnostic.get(0)
@@ -359,7 +359,7 @@ vim.api.nvim_create_user_command("MypyStatus", function()
     
     -- Test mypy directly
     local project_root = nil
-    local clients = vim.lsp.get_active_clients()
+    local clients = vim.lsp.get_clients()
     for _, client in ipairs(clients) do
         if client.name == "pyright" then
             project_root = client.config.root_dir
@@ -383,19 +383,24 @@ end, {})
 
 -- Command to restart Python LSPs specifically
 vim.api.nvim_create_user_command("PythonLspRestart", function()
-    local clients = vim.lsp.get_active_clients()
     local python_clients = {}
-    
-    for _, client in ipairs(clients) do
-        if client.name == "pyright" or client.name == "ruff_lsp" then
-            table.insert(python_clients, client.name)
-            client.stop()
+
+    for _, client in ipairs(vim.lsp.get_clients()) do
+        if client.name == "pyright" or client.name == "ruff" then
+            python_clients[client.name] = true
+            if client.name == "pyright" then
+                for bufnr in pairs(client.attached_buffers) do
+                    pcall(vim.api.nvim_buf_del_user_command, bufnr, "LspPyrightOrganizeImports")
+                    pcall(vim.api.nvim_buf_del_user_command, bufnr, "LspPyrightSetPythonPath")
+                end
+            end
         end
     end
-    
-    if #python_clients > 0 then
-        print("Stopped Python LSPs: " .. table.concat(python_clients, ", "))
-        print("They will restart automatically when you edit a Python file")
+
+    local names = vim.tbl_keys(python_clients)
+    if #names > 0 then
+        vim.cmd("lsp restart " .. table.concat(names, " "))
+        print("Restarted Python LSPs: " .. table.concat(names, ", "))
     else
         print("No Python LSPs were running")
     end
@@ -404,13 +409,13 @@ end, {})
 -- Command to force clear Pyright cache and restart
 vim.api.nvim_create_user_command("PythonLspClearCache", function()
     local project_root = nil
-    local clients = vim.lsp.get_active_clients()
+    local clients = vim.lsp.get_clients()
     
     -- Find pyright client and get its root
     for _, client in ipairs(clients) do
         if client.name == "pyright" then
             project_root = client.config.root_dir
-            client.stop()
+            client:stop()
             break
         end
     end
@@ -430,7 +435,7 @@ vim.api.nvim_create_user_command("PythonLspClearCache", function()
             end
         end
         
-        print("Pyright cache cleared. Restart Neovim or run :LspStart pyright")
+        print("Pyright cache cleared. Restart Neovim or run :lsp enable pyright")
     else
         print("No pyright client found")
     end
@@ -445,11 +450,11 @@ vim.api.nvim_create_user_command("PythonLspStart", function()
     end
     
     -- Force start pyright
-    vim.cmd("LspStart pyright")
+    vim.lsp.enable("pyright")
     
     -- Wait a bit and check if it started
     vim.defer_fn(function()
-        local clients = vim.lsp.get_active_clients()
+        local clients = vim.lsp.get_clients()
         local pylsp_found = false
         for _, client in ipairs(clients) do
             if client.name == "pyright" then
@@ -459,17 +464,12 @@ vim.api.nvim_create_user_command("PythonLspStart", function()
             end
         end
         if not pylsp_found then
-            print("pyright failed to start - check :LspLog for errors")
+            print("pyright failed to start - check :checkhealth vim.lsp")
         end
     end, 1000)
 end, {})
 
 vim.keymap.set("n", "<leader>rn", "<Cmd>lua vim.lsp.buf.rename()", { noremap = false })
-
-vim.fn.sign_define("DiagnosticSignError", { text = "", texthl = "DiagnosticSignError" })
-vim.fn.sign_define("DiagnosticSignWarn", { text = "", texthl = "DiagnosticSignWarn" })
-vim.fn.sign_define("DiagnosticSignInfo", { text = "", texthl = "DiagnosticSignInfo" })
-vim.fn.sign_define("DiagnosticSignHint", { text = "", texthl = "DiagnosticSignHint" })
 
 -- -- Telescope
 require("mmp.globals")
@@ -599,7 +599,7 @@ au BufRead,BufNewFile *.build set filetype=xml
 ]])
 
 -- Keymay for switching between source and header files
-vim.keymap.set("n", "go", ":ClangdSwitchSourceHeader<CR>", { noremap = false })
+vim.keymap.set("n", "go", ":LspClangdSwitchSourceHeader<CR>", { noremap = false })
 
 -- Remap Ctrl + l to Ctrl + ^
 vim.keymap.set("n", "<C-g>", "<C-^>", { noremap = false })

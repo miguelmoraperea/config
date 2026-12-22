@@ -5,7 +5,7 @@ null_ls.setup({
         -- Only enable stylua for Lua formatting
         null_ls.builtins.formatting.stylua,
         -- All other sources disabled to prevent conflicts
-        -- Python formatting/linting handled by ruff_lsp
+        -- Python formatting and linting are handled by Ruff.
         -- Python type checking handled by Pyright
     },
     debug = false,

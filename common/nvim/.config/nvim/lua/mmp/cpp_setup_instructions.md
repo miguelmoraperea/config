@@ -71,7 +71,7 @@ The configuration automatically detects when you're working on the reportify-cpp
 - If clangd doesn't start, ensure it's installed: `:MasonInstall clangd`
 - If completion isn't working, check that `compile_commands.json` exists in the build directory
 - If formatting doesn't work, install clang-format: `:MasonInstall clang-format`
-- Use `:LspLog` to check for any LSP errors
+- Use `:checkhealth vim.lsp` to check for LSP errors
 
 ## Customization
 

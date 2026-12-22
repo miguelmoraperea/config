@@ -85,8 +85,12 @@ M.setup = function()
 
         -- Restart clangd to force reindexing
         vim.api.nvim_create_user_command("CppRestartLsp", function()
-            vim.cmd("LspRestart clangd")
-            print("Restarted clangd LSP server")
+            pcall(vim.api.nvim_buf_del_user_command, 0, "LspClangdSwitchSourceHeader")
+            pcall(vim.api.nvim_buf_del_user_command, 0, "LspClangdShowSymbolInfo")
+            vim.schedule(function()
+                vim.cmd("lsp restart clangd")
+                print("Restarted clangd LSP server")
+            end)
         end, {})
     end
 
@@ -108,7 +112,7 @@ M.setup = function()
                 vim.keymap.set("n", "<leader>cx", ":CppRestartLsp<CR>", { buffer = true, desc = "Restart clangd LSP" })
                 
                 -- Quick navigation between header and source files
-                vim.keymap.set("n", "gh", ":ClangdSwitchSourceHeader<CR>", { buffer = true, desc = "Switch between header/source" })
+                vim.keymap.set("n", "gh", ":LspClangdSwitchSourceHeader<CR>", { buf = 0, desc = "Switch between header/source" })
             end
         end,
     })
