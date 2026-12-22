@@ -5,20 +5,10 @@ return {
   -- Enhanced Rust support with rustaceanvim
   {
     "mrcjkb/rustaceanvim",
-    version = "^5",
+    version = "^9",
     lazy = false,
     ft = { "rust" },
-    init = function()
-      -- Prevent lspconfig from automatically setting up rust-analyzer
-      local ok, lspconfig = pcall(require, "lspconfig")
-      if ok and lspconfig.util then
-        lspconfig.util.on_setup = lspconfig.util.add_hook_before(lspconfig.util.on_setup, function(config, user_config)
-          if config.name == "rust_analyzer" then
-            config.autostart = false
-          end
-        end)
-      end
-    end,
+    dependencies = { "mfussenegger/nvim-dap" },
     config = function()
       vim.g.rustaceanvim = {
         -- Plugin configuration
@@ -111,31 +101,20 @@ return {
             },
           },
         },
-        -- Debugging configuration (requires nvim-dap)
         dap = {
-          adapter = {
-            type = "executable",
-            command = "lldb-vscode",
-            name = "rt_lldb",
-          },
+          adapter = function()
+            local result = vim.system({ "xcrun", "--find", "lldb-dap" }, { text = true }):wait()
+            if result.code ~= 0 then
+              return false
+            end
+            return {
+              type = "executable",
+              command = vim.trim(result.stdout),
+              name = "lldb",
+            }
+          end,
         },
       }
-    end,
-  },
-
-  -- Enhanced syntax highlighting for Rust and related files
-  {
-    "nvim-treesitter/nvim-treesitter",
-    opts = function(_, opts)
-      opts = opts or {}
-      opts.ensure_installed = opts.ensure_installed or {}
-      vim.list_extend(opts.ensure_installed, {
-        "rust",
-        "toml",
-        "yaml",
-        "json",
-      })
-      return opts
     end,
   },
 
