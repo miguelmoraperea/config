@@ -151,7 +151,7 @@ M.mappings = function()
     local sorters = require("telescope.sorters")
     local make_entry = require("telescope.make_entry")
 
-    local map_output = vim.api.nvim_exec("map", true)
+    local map_output = vim.api.nvim_exec2("map", { output = true }).output
 
     local locations = {}
     for line in map_output:gmatch("([^\n]*)\n?") do

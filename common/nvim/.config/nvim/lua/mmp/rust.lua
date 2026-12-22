@@ -70,7 +70,7 @@ function M.setup_keymaps()
   vim.api.nvim_create_autocmd("BufEnter", {
     pattern = "*/reportify-rs/*",
     callback = function()
-      local opts = { buffer = true, silent = true }
+      local opts = { buf = 0, silent = true }
 
       -- Project-specific commands
       vim.keymap.set("n", "<leader>rc", ":ReportifyCheck<CR>", vim.tbl_extend("force", opts, { desc = "Reportify Check" }))

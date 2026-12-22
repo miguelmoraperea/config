@@ -44,12 +44,9 @@ return {
             local function buf_set_keymap(...)
               vim.api.nvim_buf_set_keymap(bufnr, ...)
             end
-            local function buf_set_option(...)
-              vim.api.nvim_buf_set_option(bufnr, ...)
-            end
 
             -- Enable completion triggered by <c-x><c-o>
-            buf_set_option("omnifunc", "v:lua.vim.lsp.omnifunc")
+            vim.bo[bufnr].omnifunc = "v:lua.vim.lsp.omnifunc"
 
             -- Your existing LSP mappings
             local opts = { noremap = true, silent = true }
@@ -66,13 +63,13 @@ return {
             buf_set_keymap("n", "<space>ca", "<Cmd>lua vim.lsp.buf.code_action()<CR>", opts)
             buf_set_keymap("n", "gr", "<Cmd>lua vim.lsp.buf.references()<CR>", opts)
             buf_set_keymap("n", "<space>e", '<Cmd>lua vim.diagnostic.open_float({scope="line"})<CR>', opts)
-            buf_set_keymap("n", "[d", "<Cmd>lua vim.diagnostic.goto_prev()<CR>", opts)
-            buf_set_keymap("n", "]d", "<Cmd>lua vim.diagnostic.goto_next()<CR>", opts)
-            buf_set_keymap("n", "<space>q", "<Cmd>lua vim.diagnostic.set_loclist()<CR>", opts)
+            buf_set_keymap("n", "[d", "<Cmd>lua vim.diagnostic.jump({ count = -1 })<CR>", opts)
+            buf_set_keymap("n", "]d", "<Cmd>lua vim.diagnostic.jump({ count = 1 })<CR>", opts)
+            buf_set_keymap("n", "<space>q", "<Cmd>lua vim.diagnostic.setloclist()<CR>", opts)
             buf_set_keymap("n", "<space>f", "<Cmd>lua require('mmp.format').format_file()<CR>", opts)
             
             -- Additional Rust-specific keymaps
-            local rust_opts = { buffer = bufnr, silent = true }
+            local rust_opts = { buf = bufnr, silent = true }
             vim.keymap.set("n", "<leader>dr", function()
               vim.cmd.RustLsp('debuggables')
             end, vim.tbl_extend("force", rust_opts, { desc = "Rust Debuggables" }))

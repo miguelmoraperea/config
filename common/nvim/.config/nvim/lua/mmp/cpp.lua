@@ -103,13 +103,13 @@ M.setup = function()
             local bufname = vim.api.nvim_buf_get_name(0)
             if string.match(bufname, "reportify%-cpp") then
                 -- Build and run keymaps
-                vim.keymap.set("n", "<leader>cb", ":CppBuild<CR>", { buffer = true, desc = "Build C++ project" })
-                vim.keymap.set("n", "<leader>cr", ":CppRun<CR>", { buffer = true, desc = "Run C++ executable" })
-                vim.keymap.set("n", "<leader>ct", ":CppTest<CR>", { buffer = true, desc = "Run C++ tests" })
-                vim.keymap.set("n", "<leader>cc", ":CppConfigure<CR>", { buffer = true, desc = "Configure C++ project" })
-                vim.keymap.set("n", "<leader>cf", ":CppFormat<CR>", { buffer = true, desc = "Format C++ code" })
-                vim.keymap.set("n", "<leader>cl", ":CppLint<CR>", { buffer = true, desc = "Lint C++ code" })
-                vim.keymap.set("n", "<leader>cx", ":CppRestartLsp<CR>", { buffer = true, desc = "Restart clangd LSP" })
+                vim.keymap.set("n", "<leader>cb", ":CppBuild<CR>", { buf = 0, desc = "Build C++ project" })
+                vim.keymap.set("n", "<leader>cr", ":CppRun<CR>", { buf = 0, desc = "Run C++ executable" })
+                vim.keymap.set("n", "<leader>ct", ":CppTest<CR>", { buf = 0, desc = "Run C++ tests" })
+                vim.keymap.set("n", "<leader>cc", ":CppConfigure<CR>", { buf = 0, desc = "Configure C++ project" })
+                vim.keymap.set("n", "<leader>cf", ":CppFormat<CR>", { buf = 0, desc = "Format C++ code" })
+                vim.keymap.set("n", "<leader>cl", ":CppLint<CR>", { buf = 0, desc = "Lint C++ code" })
+                vim.keymap.set("n", "<leader>cx", ":CppRestartLsp<CR>", { buf = 0, desc = "Restart clangd LSP" })
                 
                 -- Quick navigation between header and source files
                 vim.keymap.set("n", "gh", ":LspClangdSwitchSourceHeader<CR>", { buf = 0, desc = "Switch between header/source" })
