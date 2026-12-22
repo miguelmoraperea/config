@@ -1,5 +1,11 @@
 local wezterm = require("wezterm")
 
+local open_link_if_unselected = wezterm.action_callback(function(window, pane)
+	if window:get_selection_text_for_pane(pane) == "" then
+		window:perform_action(wezterm.action.OpenLinkAtMouseCursor, pane)
+	end
+end)
+
 local launch_menu = {
 	{
 		args = { "btop" },
@@ -116,6 +122,15 @@ return {
 
 	keys = {
 		{
+			key = "c",
+			mods = "SUPER",
+			action = wezterm.action_callback(function(window, pane)
+				if window:get_selection_text_for_pane(pane) ~= "" then
+					window:perform_action(wezterm.action.CopyTo("Clipboard"), pane)
+				end
+			end),
+		},
+		{
 			key = "f",
 			mods = "SHIFT|SUPER",
 			action = wezterm.action.ToggleFullScreen,
@@ -127,5 +142,39 @@ return {
 		-- 	mods = "SHIFT",
 		-- 	action = wezterm.action({ SendString = "\x1b\r" }),
 		-- },
+	},
+
+	-- Selecting with the mouse must not overwrite the system clipboard; copy with Cmd+C.
+	mouse_bindings = {
+		{
+			event = { Up = { streak = 1, button = "Left" } },
+			mods = "NONE",
+			action = open_link_if_unselected,
+		},
+		{
+			event = { Up = { streak = 1, button = "Left" } },
+			mods = "SHIFT",
+			action = open_link_if_unselected,
+		},
+		{
+			event = { Up = { streak = 1, button = "Left" } },
+			mods = "ALT",
+			action = wezterm.action.Nop,
+		},
+		{
+			event = { Up = { streak = 1, button = "Left" } },
+			mods = "SHIFT|ALT",
+			action = open_link_if_unselected,
+		},
+		{
+			event = { Up = { streak = 2, button = "Left" } },
+			mods = "NONE",
+			action = wezterm.action.Nop,
+		},
+		{
+			event = { Up = { streak = 3, button = "Left" } },
+			mods = "NONE",
+			action = wezterm.action.Nop,
+		},
 	},
 }
