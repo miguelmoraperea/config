@@ -58,6 +58,7 @@ local is_macos = wezterm.target_triple:match("darwin") ~= nil
 
 return {
 	enable_tab_bar = false,
+	enable_kitty_keyboard = true,
 
 	-- Font configuration from Alacritty
 	font = wezterm.font({
@@ -119,10 +120,12 @@ return {
 			mods = "SHIFT|SUPER",
 			action = wezterm.action.ToggleFullScreen,
 		},
-		{
-			key = "Enter",
-			mods = "SHIFT",
-			action = wezterm.action({ SendString = "\x1b\r" }),
-		},
+		-- Disabled: conflicts with pi's Shift+Enter newline (Kitty keyboard protocol).
+		-- Re-enable if another tool needs Shift+Enter to send ESC+CR.
+		-- {
+		-- 	key = "Enter",
+		-- 	mods = "SHIFT",
+		-- 	action = wezterm.action({ SendString = "\x1b\r" }),
+		-- },
 	},
 }
