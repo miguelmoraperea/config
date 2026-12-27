@@ -110,7 +110,7 @@ return {
         build = ":TSUpdate",
         lazy = false,
         config = function()
-            -- norg is intentionally absent: neorg installs its own parser via luarocks
+            -- norg is intentionally absent: its parsers are built by the tree-sitter-norg specs below
             require("nvim-treesitter").install({
                 "c",
                 "cpp",
@@ -378,7 +378,18 @@ return {
         end,
     },
 
-    { "nvim-neorg/tree-sitter-norg" },
+    -- Compile the norg parsers directly. lazy.nvim would otherwise build them through
+    -- luarocks, which fails to find its tree-sitter build backend and retries on every launch.
+    {
+        "nvim-neorg/tree-sitter-norg",
+        build = "mkdir -p parser"
+            .. " && cc -O2 -fPIC -Isrc -c src/parser.c -o parser/parser.o"
+            .. " && c++ -O2 -fPIC -std=c++14 -shared -Isrc parser/parser.o src/scanner.cc -o parser/norg.so",
+    },
+    {
+        "nvim-neorg/tree-sitter-norg-meta",
+        build = "mkdir -p parser && cc -O2 -fPIC -shared -Isrc src/parser.c -o parser/norg_meta.so",
+    },
 
     -- {
     --     "nvim-neorg/neorg",
@@ -420,7 +431,7 @@ return {
                             workspaces = {
                                 notes = "~/Desktop/git/notes",
                             },
-                            default_workspace = "home",
+                            default_workspace = "notes",
                         },
                     },
                     ["core.concealer"] = {},
