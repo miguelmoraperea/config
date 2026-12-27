@@ -1,7 +1,16 @@
-# If you come from bash you might have to change your $PATH.
-# export PATH=$HOME/bin:/usr/local/bin:$PATH
+# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
+# Initialization code that may require console input (password prompts, [y/n]
+# confirmations, etc.) must go above this block; everything else may go below.
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
 
-bindkey -v
+# If you come from bash you might have to change your $PATH.
+# export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
+
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10(-instant-prompt-${(%):-%n}.zsh)" ]]; then
+    source "${XDG_CACHE_HOME:-$HOME/.cache}/p10(-instant-prompt-${(%):-%n}.zsh"
+fi
 
 # Path to your oh-my-zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
@@ -10,7 +19,7 @@ export ZSH="$HOME/.oh-my-zsh"
 # load a random theme each time oh-my-zsh is loaded, in which case,
 # to know which specific one was loaded, run: echo $RANDOM_THEME
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
-ZSH_THEME="robbyrussell"
+# ZSH_THEME="robbyrussell"
 
 # Set list of themes to pick from when loading at random
 # Setting this variable when ZSH_THEME=random will cause zsh to load
@@ -72,9 +81,83 @@ ZSH_THEME="robbyrussell"
 # Custom plugins may be added to $ZSH_CUSTOM/plugins/
 # Example format: plugins=(rails git textmate ruby lighthouse)
 # Add wisely, as too many plugins slow down shell startup.
-plugins=(git)
+# plugins=(git
+#     zsh-autosuggestions
+# )
+#
+# Install git autogestions and vim mode
+# plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
 
-source $ZSH/oh-my-zsh.sh
+
+# source $ZSH/oh-my-zsh.sh
+
+if [ ! -f ~/antigen.zsh ]; then
+    curl -L git.io/antigen > ~/antigen.zsh
+fi
+source ~/antigen.zsh
+
+# Patched bracketed-paste-magic: zsh 5.9 checks $bmp_keymap instead of $bpm_keymap,
+# which drops 'g' when pasting in vi normal mode.
+fpath=(~/.zsh/functions $fpath)
+
+antigen use oh-my-zsh
+
+antigen bundle git
+antigen bundle zsh-users/zsh-syntax-highlighting
+antigen bundle zsh-users/zsh-completions
+# Keep Right Arrow as cursor movement; use Ctrl-F or End to accept autosuggestions.
+typeset -ga ZSH_AUTOSUGGEST_ACCEPT_WIDGETS
+ZSH_AUTOSUGGEST_ACCEPT_WIDGETS=(forward-char end-of-line vi-end-of-line vi-add-eol)
+antigen bundle zsh-users/zsh-autosuggestions
+antigen bundle jeffreytse/zsh-vi-mode
+antigen bundle Aloxaf/fzf-tab
+
+antigen theme romkatv/powerlevel10k
+# antigen theme robbyrussell
+
+antigen apply
+
+# Do not carry a stale autosuggestion across bracketed paste.
+if (( ! ${ZSH_AUTOSUGGEST_CLEAR_WIDGETS[(Ie)bracketed-paste]} )); then
+  ZSH_AUTOSUGGEST_CLEAR_WIDGETS+=(bracketed-paste)
+fi
+
+function zvm_clear_pending_tmux_yank() {
+  [[ -n "$TMUX_PANE" ]] || return
+  tmux set-option -pu -t "$TMUX_PANE" @zsh_yank_source 2>/dev/null
+}
+
+if (( ! $+functions[zvm_vi_yank_without_clipboard] )); then
+  functions[zvm_vi_yank_without_clipboard]=$functions[zvm_vi_yank]
+fi
+function zvm_vi_yank() {
+  zvm_vi_yank_without_clipboard "$@"
+  zvm_clear_pending_tmux_yank
+  print -rn -- "$CUTBUFFER" | /usr/bin/pbcopy
+}
+
+function zvm_sync_pending_tmux_yank() {
+  [[ -n "$TMUX_PANE" ]] || return
+  local source=$(tmux show-options -p -v -t "$TMUX_PANE" @zsh_yank_source 2>/dev/null)
+  if [[ "$source" == zsh ]]; then
+    local content="$(tmux save-buffer -; print -rn -- .)"
+    CUTBUFFER="${content%.}"
+  fi
+  zvm_clear_pending_tmux_yank
+}
+
+if (( ! $+functions[zvm_vi_put_after_without_tmux] )); then
+  functions[zvm_vi_put_after_without_tmux]=$functions[zvm_vi_put_after]
+  functions[zvm_vi_put_before_without_tmux]=$functions[zvm_vi_put_before]
+fi
+function zvm_vi_put_after() {
+  zvm_sync_pending_tmux_yank
+  zvm_vi_put_after_without_tmux "$@"
+}
+function zvm_vi_put_before() {
+  zvm_sync_pending_tmux_yank
+  zvm_vi_put_before_without_tmux "$@"
+}
 
 # User configuration
 
@@ -101,34 +184,79 @@ source $ZSH/oh-my-zsh.sh
 # Example aliases
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
-
-# The prompt:
 #
-#     ~/Applications> false
-#     ~/Applications 1> cd /tmp
-#     /tmp>
 
-prompt_cwd() {
-    prompt_shrink_path "$(print -P %~)"
+HISTSIZE=10000
+HISTFILE=~/.zsh_history
+SAVEHIST=10000
+HISTDUP=erase
+setopt appendhistory
+setopt sharehistory
+setopt hist_ignore_space
+setopt hist_ignore_all_dups
+setopt hist_save_no_dups
+setopt hist_ignore_dups
+setopt hist_find_no_dups
+
+zstyle ':completion:*' menu no
+
+eval "$(fzf --zsh)"
+
+[ -f /opt/dev/dev.sh ] && source /opt/dev/dev.sh
+export PATH="/opt/homebrew/opt/node@20/bin:$PATH"
+
+[[ -f /opt/dev/sh/chruby/chruby.sh ]] && { type chruby >/dev/null 2>&1 || chruby () { source /opt/dev/sh/chruby/chruby.sh; chruby "$@"; } }
+
+[[ -x /opt/homebrew/bin/brew ]] && eval $(/opt/homebrew/bin/brew shellenv)
+
+# cloudplatform: add Shopify clusters to your local kubernetes config
+export KUBECONFIG=${KUBECONFIG:+$KUBECONFIG:}/Users/miguel/.kube/config:/Users/miguel/.kube/config.shopify.cloudplatform
+for file in /Users/miguel/src/github.com/Shopify/cloudplatform/workflow-utils/*.bash; do source ${file}; done
+kubectl-short-aliases
+
+# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
+[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+
+export PATH="$HOME/.local/bin:$PATH"
+
+alias tx="tmux-sessionizer"
+
+export PYENV_ROOT="$HOME/.pyenv"
+[[ -d $PYENV_ROOT/bin ]] && export PATH="$PYENV_ROOT/bin:$PATH"
+eval "$(pyenv init -)"
+
+export PATH="$HOME/Desktop/git/scripts:$PATH"
+
+# Wraps the dev-pr-review script so `dev tree switch` runs in this shell
+# (a child process can't change the parent shell's cwd).
+dev-pr-review() {
+    local f
+    f=$(mktemp -t dev-pr-review)
+    DEV_PR_REVIEW_NAME_FILE="$f" command dev-pr-review "$@"
+    local rc=$?
+    if (( rc == 0 )) && [[ -s "$f" ]]; then
+        local name
+        name=$(<"$f")
+        rm -f "$f"
+        dev tree switch "$name"
+    else
+        rm -f "$f"
+        return $rc
+    fi
 }
 
-# Replace /foo/bar/baz with /f/b/baz.
-prompt_shrink_path() {
-    local path="${1}"
-    setopt local_options
-    setopt extended_glob
-    printf %s "${path//(#b)([^\/])[^\/]#\//${match[1]}/}"
+# review-pr: run the ~/Desktop/git/scripts/review-pr script and cd into the zone
+# dir it prints. A script is a child process and can't cd this shell; a function
+# can. Progress/errors stream to stderr; only the target path comes back on stdout.
+review-pr() {
+    local dir
+    dir="$(command review-pr "$@")" || return
+    [[ -n "$dir" ]] && cd "$dir"
 }
 
-setopt prompt_subst
+. "$HOME/.cargo/env"
 
-PROMPT=
+# Added by tec agent
+[[ -x /Users/miguel/.local/state/tec/profiles/base/current/global/init ]] && eval "$(/Users/miguel/.local/state/tec/profiles/base/current/global/init zsh)"
 
-# Current directory.
-PROMPT="${PROMPT}%F{green}\$(prompt_cwd)%f"
-
-# Exit code of previous command.
-PROMPT="${PROMPT}%(0?;; %F{red}%?%f)"
-
-# Terminator.
-PROMPT="${PROMPT} > "
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local

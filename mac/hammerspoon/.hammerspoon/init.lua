@@ -44,11 +44,11 @@ local apps = {
     { name = "Wezterm", key = "1" },
     { name = "Google Chrome", key = "2" },
     { name = "Slack", key = "3" },
-    { name = "Cursor", key = "4" },
-    { name = "IntelliJ IDEA", key = "5" },
-    { name = "Google Calendar", key = "6" },
+    { name = "Google Calendar", key = "4" },
     { name = "Gmail", key = "7" },
     { name = "Google Meet", key = "8" },
+    -- { name = "Cursor", key = "4" },
+    -- { name = "IntelliJ IDEA", key = "5" },
 }
 
 -- Open Google Calendar if it's not running
@@ -133,6 +133,39 @@ hs.hotkey.bind({"alt"}, "C", function()
             windows[currentIndex + 1]:focus()
         end
     end
+end)
+
+-- Tile two Chrome windows side by side (50/50)
+hs.hotkey.bind({"alt"}, "H", function()
+    local app = hs.application.find("Google Chrome")
+    if not app then
+        hs.alert.show("Chrome is not running")
+        return
+    end
+
+    local wins = app:allWindows()
+    if #wins < 2 then
+        hs.alert.show("Need at least 2 Chrome windows")
+        return
+    end
+
+    local screen = hs.screen.mainScreen():frame()
+
+    wins[1]:setFrame({
+        x = screen.x,
+        y = screen.y,
+        w = screen.w / 2,
+        h = screen.h
+    })
+
+    wins[2]:setFrame({
+        x = screen.x + screen.w / 2,
+        y = screen.y,
+        w = screen.w / 2,
+        h = screen.h
+    })
+
+    hs.alert.show("Chrome windows tiled")
 end)
 
 -- Add hotkey to open Raycast emoji search
