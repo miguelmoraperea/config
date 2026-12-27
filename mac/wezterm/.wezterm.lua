@@ -135,6 +135,19 @@ return {
 			mods = "SHIFT|SUPER",
 			action = wezterm.action.ToggleFullScreen,
 		},
+		-- Cmd+V pastes text only. With no text on the clipboard (an image), send Ctrl+V so pi can paste it.
+		{
+			key = "v",
+			mods = "SUPER",
+			action = wezterm.action_callback(function(window, pane)
+				local ok, text = wezterm.run_child_process({ "/usr/bin/pbpaste" })
+				if ok and text ~= "" then
+					window:perform_action(wezterm.action.PasteFrom("Clipboard"), pane)
+				else
+					window:perform_action(wezterm.action.SendKey({ key = "v", mods = "CTRL" }), pane)
+				end
+			end),
+		},
 		-- Disabled: conflicts with pi's Shift+Enter newline (Kitty keyboard protocol).
 		-- Re-enable if another tool needs Shift+Enter to send ESC+CR.
 		-- {
