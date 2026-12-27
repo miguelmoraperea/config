@@ -42,3 +42,10 @@ To symlink all the dotfiles simply run:
 ```
 ./install
 ```
+
+# New Mac
+
+1. Install [Homebrew](https://brew.sh), then the packages: `brew bundle --file=mac/Brewfile`
+2. Install Rust with [rustup](https://rustup.rs). `.zshenv` sources `~/.cargo/env`.
+3. Link the dotfiles: `./install`
+4. Put machine-specific settings and secrets in `~/.zshrc.local`. It is sourced by `.zshrc` and not tracked here.
